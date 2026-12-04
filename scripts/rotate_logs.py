@@ -1,4 +1,4 @@
-"""Archive the previous months of ``data/morning.log`` (roadmap 1f.11; data.md §4).
+"""Archive the previous months of ``data/morning.log`` (roadmap 1f.11; operations.md §1).
 
     python scripts/rotate_logs.py [--data-root DIR]
 

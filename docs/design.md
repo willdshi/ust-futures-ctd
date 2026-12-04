@@ -1,6 +1,6 @@
 # CTD Model: Design
 
-End-of-day model of cheapest-to-deliver (CTD) probabilities and futures key rate durations for CBOT Treasury futures, from public data plus a small paid Databento feed for CME settlements, with a historical mode for time series. This is the spec: how the model works, and the reasons for each settled choice. What gets published is in [outputs.md](outputs.md), the data in [data.md](data.md), progress in [roadmap.md](roadmap.md) and open questions in [open-questions.md](open-questions.md).
+End-of-day model of cheapest-to-deliver (CTD) probabilities and futures key rate durations for CBOT Treasury futures, from public data plus a small paid Databento feed for CME settlements, with a historical mode for time series. This is the spec: how the model works, and the reasons for each settled choice. What gets published is in [outputs.md](outputs.md), the data in [data.md](data.md), the daily run in [operations.md](operations.md), progress in [roadmap.md](roadmap.md) and open questions in [open-questions.md](open-questions.md).
 
 ## 1. Purpose, goals and non-goals
 
@@ -147,7 +147,7 @@ Filters and fallbacks (for the smile fit):
 
 ### 3.2 Collection policy
 
-**Collect broadly, model narrowly.** A source that only shows recent days is lost for good on any day it isn't pulled, so data that can't be backfilled is collected every business day, for every product, whether or not the model uses it yet. Backfillable data is pulled daily anyway and backfilled once at setup. Operations, schedules and recovery windows are in data.md §2–§4.
+**Collect broadly, model narrowly.** A source that only shows recent days is lost for good on any day it isn't pulled, so data that can't be backfilled is collected every business day, for every product, whether or not the model uses it yet. Backfillable data is pulled daily anyway and backfilled once at setup. Recovery windows are in data.md §2.6; the daily schedule is in [operations.md](operations.md).
 
 - **Every raw file is stored exactly as downloaded**, keyed by as-of date, and never overwritten (one exception: a provisional TreasuryDirect price file, replaced once end-of-day prices are published, data.md §5.1). The model reads only from the store.
 - **Each date gets a manifest**; gaps are flagged and alerted, never filled from another source.
@@ -162,7 +162,7 @@ A run for date D uses **data dated on or before D, from any stored file**, whene
 - **Not realised repo after D.** Repo from settlement to the horizon is the SR1 strip on D, the market's expectation, never the fixings that followed. Forward prices on D are priced off expected repo, and the backtest scores against the realised CTD, which later data would leak into.
 - **Open interest** for D arrives with D+1's data and is fine to use under the rule.
 - **No point-in-time layer** for the historical runner: it reads the derived tables with the same rule.
-- **History-type sources** (whole series in every pull) take each value from the latest pull, with any revision noted by the build (data.md).
+- **History-type sources** (whole series in every pull) take each value from the latest pull, with any revision noted by the build (data.md §6).
 - **Reproducibility:** re-running D gives the same answer once D+1's files are stored; each result lists the raw files it read.
 
 ## 4. Architecture
@@ -181,7 +181,7 @@ ctd/
   report/          # result files, tables, charts, report pages
   cli.py           # ctd fetch | ingest | derive | run | history | report | check | backfill
 tests/
-docs/              # design.md, roadmap.md, open-questions.md, data.md, outputs.md
+docs/              # design.md, roadmap.md, open-questions.md, data.md, operations.md, outputs.md
 CLAUDE.md
 ```
 
@@ -446,7 +446,7 @@ Goal: time series of CTD probabilities, futures DV01 and KRDs for past contracts
 - **Prices**: TreasuryDirect prices by CUSIP, stored from 2016.
 - **Repo**: SOFR from April 2018; the SR1 strip from the derived futures table, which has the front eight SR1 and ZQ months (data.md §5.13). Before May 2018 there is no SR1 or SOFR (open-questions.md).
 - **Vol**: implied from the option history, as in live mode; realised EWMA vol as comparison and fallback.
-- **Futures and option settlements**: from the Databento backfills (front two futures contracts; every standard option) and the daily pull; the precedence by date is in data.md.
+- **Futures and option settlements**: from the Databento backfills (front two futures contracts; every standard option) and the daily pull; the precedence by date is in data.md §1.
 - Futures DV01 and KRDs need no futures price: they are probability-weighted basket DV01s over conversion factors.
 - Runtime is trivial; data is the constraint. Historical mode doubles as the backtest (8).
 

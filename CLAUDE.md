@@ -13,7 +13,8 @@ Read the relevant doc before changing the code it covers.
 | [docs/design.md](docs/design.md) | The spec: how the model works, and every settled design choice with its reasons | any change in `bonds/`, `funding/`, `curve/`, `vol/`, `model/`, `risk/` |
 | [docs/roadmap.md](docs/roadmap.md) | Phases and status, as checkboxes | starting or finishing a task |
 | [docs/open-questions.md](docs/open-questions.md) | Open questions, with options and evidence where worked through | proposing a change in an area it lists |
-| [docs/data.md](docs/data.md) | Sources, raw store, derived tables, data quirks, scheduled tasks, and the settled data choices | any change in `data/` or the scheduled tasks |
+| [docs/data.md](docs/data.md) | Sources, raw store, calendars, derived tables, data quirks, and the settled data choices | any change in `data/` or `reference/data/holidays.csv` |
+| [docs/operations.md](docs/operations.md) | The scheduled morning task and its check, the production checkout, publishing, and commands by hand | any change in `scripts/` or the scheduled tasks |
 | [docs/outputs.md](docs/outputs.md) | What is published and how it looks; `[NI]` marks what isn't implemented | any change in `report/` |
 
 [docs/writeup.md](docs/writeup.md) (built to `writeup.pdf`) is the reader-facing write-up: the project's scope, intent and limitations, with results for one date. It isn't a spec and lags the docs above by design. Don't consult or edit it while implementing; where they disagree, the docs above win. It is reconciled at milestones (roadmap.md, W), following the steps in its header comment.
@@ -22,7 +23,7 @@ Read the relevant doc before changing the code it covers.
 
 - One home per fact (table above). Elsewhere, link to it; don't restate it.
 - Update existing text in place. Don't add a new paragraph next to an old one it contradicts.
-- A settled choice goes in the section it governs (design.md for the model, data.md for data, outputs.md for publishing): the rule, then **Why** (the deciding evidence, a few sentences) and, where useful, **Rejected** (alternatives and why they lost). If it came from open-questions.md, delete that entry in the same commit.
+- A settled choice goes in the section it governs (design.md for the model, data.md for data, operations.md for running it, outputs.md for publishing): the rule, then **Why** (the deciding evidence, a few sentences) and, where useful, **Rejected** (alternatives and why they lost). If it came from open-questions.md, delete that entry in the same commit.
 - An open question goes in open-questions.md.
 - Progress goes in roadmap.md, one line per item, ticked in the commit that finishes it.
 - No dated status ("now", "so far", "until …") or history of the code or docs: git has it. Exception: in data.md, which source covers which dates is part of the data.

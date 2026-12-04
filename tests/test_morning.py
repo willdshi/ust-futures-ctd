@@ -1,4 +1,4 @@
-"""The morning task's one-line summary of each run (data.md §4)."""
+"""The morning task's one-line summary of each run (operations.md §1)."""
 
 import sys
 from datetime import date, datetime

@@ -2,7 +2,7 @@
 # (the scheduled tasks do, via register_morning_tasks.ps1; for a manual production run:
 #     . ..\ctd-prod\scripts\prod_env.ps1
 # ). It sets variables for the current process only, never machine- or user-wide, so a development shell is
-# unaffected. Paths come from this file's location, so none are hard-coded (data.md section 4).
+# unaffected. Paths come from this file's location, so none are hard-coded (operations.md section 4).
 #
 #   PYTHONPATH        <repo>\src       import ctd from this checkout, not the editable install's (the development one)
 #   CTD_OUTPUT_DIR    <repo>\..\ctd-pages   where `ctd report` writes: the gh-pages worktree that gets published

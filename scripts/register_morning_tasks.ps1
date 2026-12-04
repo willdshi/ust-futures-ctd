@@ -1,5 +1,5 @@
 # Register the weekday-morning scheduled task that collects the previous business day D and derives it, and
-# the task that checks it ran (roadmap 1b.B7, 1e.5 and 1f.10; data.md section 4):
+# the task that checks it ran (roadmap 1b.B7, 1e.5 and 1f.10; operations.md sections 1 and 3):
 #
 #   ctd-morning  09:15  scripts\morning.py, one step after another:
 #                         1. ctd fetch --catch-up --notify: every daily source for D (end-of-day TreasuryDirect
@@ -25,7 +25,7 @@
 # (see data\gaps.log and `ctd check`), a failed build, or a derive skipped for missing data (with a desktop
 # alert).
 # The task wakes the PC to run (-WakeToRun; Windows sets the wake timer 30 seconds early, listed by
-# `powercfg /waketimers`) and needs "Allow wake timers" on in the power plan (data.md section 4).
+# `powercfg /waketimers`) and needs "Allow wake timers" on in the power plan (operations.md section 3).
 #
 # Both tasks launch through `conhost.exe --headless`, so no console window opens over the user's work (they run
 # in the interactive session, where a plain powershell.exe action opens a window even with -NonInteractive).

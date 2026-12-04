@@ -1,4 +1,4 @@
-"""Collect the previous business day D, derive it, run the model and publish it (roadmap 1e.5, 1f.4; data.md §4).
+"""Collect the previous business day D, derive it, run the model and publish it (roadmap 1e.5, 1f.4; operations.md §1).
 
     python scripts/morning.py [--no-notify]
 
@@ -23,7 +23,7 @@ logged and counted as failed, so the morning check starts the task again. Exit 1
 one desktop alert listing the failed steps; the run and publish steps raise none of their own.
 
 The PC is held awake until the last step ends: after the task's timer wake Windows would otherwise sleep
-again within minutes, mid-run (data.md §4). Each run records when it started and finished, and which steps
+again within minutes, mid-run (operations.md §3). Each run records when it started and finished, and which steps
 failed, in ``data/morning_status.json``, which ``scripts/morning_check.py`` reads, and appends one line to
 ``data/morning_runs.log``, the history of runs at a glance.
 """

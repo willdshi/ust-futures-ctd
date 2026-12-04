@@ -1,6 +1,6 @@
 # Model versions: what must happen before V1 and V2 run side by side
 
-*Working note, not a spec: the detail behind roadmap.md's V items. Once each item's content has moved into its owning doc (design.md, data.md, roadmap.md, open-questions.md), delete this file.*
+*Working note, not a spec: the detail behind roadmap.md's V items. Once each item's content has moved into its owning doc (design.md, operations.md, roadmap.md, open-questions.md), delete this file.*
 
 ## Context
 
@@ -13,7 +13,7 @@ Decisions taken:
 
 ## What the code assumes today
 
-- **Production and development are separate checkouts sharing one data store** (data.md §4, Production checkout and environment). `ctd-prod` (on `main`) and `ctd` (on `dev`) share one raw store and one set of derived tables through a junction, so versions, like the two checkouts, differ only in model code, results and pages. Results and pages are per checkout:
+- **Production and development are separate checkouts sharing one data store** (operations.md §4). `ctd-prod` (on `main`) and `ctd` (on `dev`) share one raw store and one set of derived tables through a junction, so versions, like the two checkouts, differ only in model code, results and pages. Results and pages are per checkout:
   - results are out of the data store, in `<repo>/results` (`--results-dir`, else `$CTD_RESULTS_DIR`); pages go to `<repo>/output` (`--out`, else `$CTD_OUTPUT_DIR`, which production's `scripts/prod_env.ps1` points at the `gh-pages` worktree);
   - so a dev run, of any version, never changes what is published, and dev can keep several result and page sets side by side (e.g. `--results-dir results-v2 --out output-v2`) before the registry in step 2 exists.
 - The daily run is automated: `scripts/morning.py` runs the derive, then `scripts/morning_run.py` (`ctd run` and `ctd report` for the previous business day, no model argument, so V1 only), then `scripts/morning_publish.py` (roadmap 1f.3, 1f.4, 1f.7).
@@ -36,7 +36,7 @@ Decisions taken:
 
 ### 2. A version registry instead of hardcoded `light`
 - Add a small registry: version → (input builder, `run`, record function, schema). V1's entry wraps the existing `cli.light_inputs`, `model.light.run` and `results.light_record` unchanged.
-- [report/results.py](src/ctd/report/results.py): generalise `light_path`, `write_light` and `read_light` to take a version. Each version gets its own schema number. Move results to `<results dir>/v1/...`: `--results-dir` names the folder that holds the versions, so versions sit side by side under it and no new setting is needed. Results are rebuilt from raw, so re-running `ctd history` repopulates them (or move the files once). Do it in both checkouts: `ctd-prod/results/light` is separate from dev's, and production's must be moved in the same deploy that changes the path, before the next morning run. Update data.md §4 (Production checkout and environment, the Results bullet: `results/light/<contract>/<asof>.json`).
+- [report/results.py](src/ctd/report/results.py): generalise `light_path`, `write_light` and `read_light` to take a version. Each version gets its own schema number. Move results to `<results dir>/v1/...`: `--results-dir` names the folder that holds the versions, so versions sit side by side under it and no new setting is needed. Results are rebuilt from raw, so re-running `ctd history` repopulates them (or move the files once). Do it in both checkouts: `ctd-prod/results/light` is separate from dev's, and production's must be moved in the same deploy that changes the path, before the next morning run. Update operations.md §4 (the Results bullet: `results/light/<contract>/<asof>.json`).
 - CLI: add `--model` (default `v1`) to `run`, `history` and `report`. `page.write`, `check_schema`, `series` and `writeup_figures.py` take the version and default to `v1`.
 - The `LIGHT_MODEL_*` report text becomes V1's text, selected by version. The report itself still publishes only V1.
 
@@ -65,7 +65,7 @@ Decisions taken:
 ## Critical files
 - [src/ctd/report/results.py](src/ctd/report/results.py), [src/ctd/cli.py](src/ctd/cli.py), [src/ctd/report/page.py](src/ctd/report/page.py), [src/ctd/report/series.py](src/ctd/report/series.py), [src/ctd/report/charts.py](src/ctd/report/charts.py), [scripts/writeup_figures.py](scripts/writeup_figures.py), [scripts/morning_run.py](scripts/morning_run.py)
 - [src/ctd/model/light.py](src/ctd/model/light.py) (stays as V1), plus `model/envelope.py`, `model/profile.py` and `vol/atm.py` (given default arguments when V2 needs them)
-- Docs: design.md §1, §4, §5.5, §8; data.md §4 (Production checkout and environment); roadmap.md; open-questions.md
+- Docs: design.md §1, §4, §5.5, §8; operations.md §4; roadmap.md; open-questions.md
 - New: the registry module, `tests/data/v1_golden/…`, `tests/test_v1_golden.py`
 
 ## Verification

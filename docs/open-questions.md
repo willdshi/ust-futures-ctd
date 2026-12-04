@@ -1,6 +1,6 @@
 # Open questions
 
-Questions not yet settled, with the options and evidence where they have been worked through. When one is settled, write the outcome into the section it governs (design.md, data.md or outputs.md) with its reasons, and delete the entry here. Progress on building things is in [roadmap.md](roadmap.md).
+Questions not yet settled, with the options and evidence where they have been worked through. When one is settled, write the outcome into the section it governs (design.md, data.md, operations.md or outputs.md) with its reasons, and delete the entry here. Progress on building things is in [roadmap.md](roadmap.md).
 
 ## Model
 

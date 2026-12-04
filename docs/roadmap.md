@@ -62,7 +62,7 @@ What's built and what's next. One line per item, ticked in the commit that finis
 - [x] **1e.2** Option definitions for new instruments only
 - [x] **1e.3** Readers `read_daily_futures`, `read_daily_options`
 - [x] **1e.4** Derived tables take `databento_daily` from 2026-10-26
-- [x] **1e.5** Morning task `ctd-morning` (fetch with Databento, SOFR, derive, in order; data.md §4) collects and derives cleanly on a first morning
+- [x] **1e.5** Morning task `ctd-morning` (fetch with Databento, SOFR, derive, in order; operations.md §1) collects and derives cleanly on a first morning
 - [x] **1e.6** Runs read the derived tables by default (`--inputs raw` kept as a cross-check)
 - [ ] ~~**1e.7** Two weeks alongside the bookmarklet before making Databento the record~~ Dropped: Databento is the production source; the bookmarklet is an optional cross-check.
 - [ ] **1e.8** Buy `databento_daily` for 2026-10-20 to 10-23 (about $1), closing the bulletin-only stretch in the options table
@@ -75,15 +75,15 @@ What's built and what's next. One line per item, ticked in the commit that finis
 - [x] **1f.4** Chain it to the morning derive: steps in `scripts/morning.py`, each run only when the one before exits 0, logging to `data/morning.log`
 - [x] **1f.8** Delivery and option expiry dates computed from the rules, with an exceptions file; `ctd derive` checks the expiry rule against CME's expiries and the delivery rule against each expired contract's last futures settlement (design §2)
 - [ ] **1f.5** Holiday list ahead of each roll: a warning when `holidays.csv` doesn't reach a year ahead, and the coming year's rows verified against CME's calendar (design §2; data.md §2.5)
-- [x] **1f.6** Robustness: tasks run from a `main` worktree, so half-edited code on `dev` is never run (data.md §4)
-- [ ] **1f.15** Widen `--catch-up` from 5 to 10 business days, so a week away fills itself in (data.md §4)
-- [x] **1f.9** The morning task wakes the PC to run (`-WakeToRun`) and holds it awake until done (data.md §4)
-- [x] **1f.10** Morning check `ctd-morning-check` (15 minutes after logon or unlock, and every 30 minutes from 10:30 to 15:00): starts a run that didn't happen, with an alert; reruns a failed one each half hour until 15:00; alerts on a stuck one (data.md §4)
-- [x] **1f.11** Log archive: each month's entries of `data/morning.log` move to their own file in `data/log_archive/`, for easier search (data.md §4)
+- [x] **1f.6** Robustness: tasks run from a `main` worktree, so half-edited code on `dev` is never run (operations.md §4)
+- [ ] **1f.15** Widen `--catch-up` from 5 to 10 business days, so a week away fills itself in (operations.md §3)
+- [x] **1f.9** The morning task wakes the PC to run (`-WakeToRun`) and holds it awake until done (operations.md §3)
+- [x] **1f.10** Morning check `ctd-morning-check` (15 minutes after logon or unlock, and every 30 minutes from 10:30 to 15:00): starts a run that didn't happen, with an alert; reruns a failed one each half hour until 15:00; alerts on a stuck one (operations.md §3)
+- [x] **1f.11** Log archive: each month's entries of `data/morning.log` move to their own file in `data/log_archive/`, for easier search (operations.md §1)
 - [ ] **1f.12** Pre-publish sanity check, before publishing is automated or soon after: hold the day's publish and send an alert instead if the model run printed warnings (e.g. SOFR fell back to the previous day) or a DV01 moved by more than a set threshold from the previous day. A held day is released by hand. Thresholds to be chosen
-- [x] **1f.7** `scripts/morning_publish.py`: commit and push the pages to `gh-pages` from its own worktree, as the last morning step; production results and pages kept apart from development's (data.md §4)
+- [x] **1f.7** `scripts/morning_publish.py`: commit and push the pages to `gh-pages` from its own worktree, as the last morning step; production results and pages kept apart from development's (operations.md §1, §4)
 - [x] **1f.13** Test the automation end to end: a real scheduled run with the screen locked, and the first roll week (2026-11-13 to 11-19)
-- [x] **1f.14** One line per morning run in `data/morning_runs.log`, and one alert from `morning.py` naming the failed steps, so a crash in any step is alerted (data.md §4)
+- [x] **1f.14** One line per morning run in `data/morning_runs.log`, and one alert from `morning.py` naming the failed steps, so a crash in any step is alerted (operations.md §1)
 
 ## R: Report
 

@@ -1,4 +1,4 @@
-"""The morning check (data.md §4): it starts a run that didn't happen, retries a failed one every half hour
+"""The morning check (operations.md §3): it starts a run that didn't happen, retries a failed one every half hour
 until 15:00, and alerts on a run that never finished."""
 
 import sys

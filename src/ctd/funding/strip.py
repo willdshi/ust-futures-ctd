@@ -61,7 +61,7 @@ def solve(averages: dict[date, float], fixings: dict[date, float], through: date
     (effective date -> decimal), solved through the month of ``through``.
 
     A known day with no fixing of its own (SOFR isn't published on an early-close Good Friday,
-    data.md) takes the latest one before it. Raises ``ValueError`` if a needed month has no
+    data.md 5.6) takes the latest one before it. Raises ``ValueError`` if a needed month has no
     average or the fixings don't reach back to the current month's first day."""
     if not fixings:
         raise ValueError("no SOFR fixings")

@@ -1,4 +1,4 @@
-"""Check that today's morning run happened; start it if it didn't (data.md §4, When the PC is asleep or off).
+"""Check that today's morning run happened; start it if it didn't (operations.md §3).
 
     python scripts/morning_check.py
 

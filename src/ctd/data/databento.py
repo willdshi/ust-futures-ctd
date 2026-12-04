@@ -125,7 +125,7 @@ def symbol_on(intervals: list[dict], d: date) -> str | None:
 
 def last_day_settlements(stats: pd.DataFrame, symbology: dict, pattern: re.Pattern) -> pd.Series:
     """The last preliminary settlement per (d, instrument_id) where ``d`` is a futures contract's last
-    date in ``stats`` and it has no final there (data.md 8).
+    date in ``stats`` and it has no final there (data.md 5.11).
 
     An expiring Treasury contract settles at 12:01 CT on its last trading day, and that settlement is
     its final price, but the record flagged final comes in the evening, after the continuous symbol

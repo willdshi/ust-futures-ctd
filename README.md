@@ -38,16 +38,16 @@ All bond math (pricing, yields, accrued, conversion factors, forwards) is hand-w
 
 ## Data
 
-Everything comes from free public sources, apart from a one-off paid backfill of futures and option settlement history:
+Everything comes from free public sources, apart from CME's futures and option settlements, which come from a small paid Databento feed (a daily download, plus a one-off backfill of history):
 
 | Data | Source |
 |---|---|
 | Bond prices and security terms | TreasuryDirect, Fiscal Data |
 | Treasury par yield curve | U.S. Treasury |
 | SOFR and other reference rates | New York Fed |
-| Futures and option settlements | CME Group (downloaded daily in a browser) |
-| Conversion factor tables | CME Group public FTP server |
+| Futures and option settlements, daily from October 2026 | Databento (daily download) |
 | Settlement history, 2016 to October 2026 | Databento (one-off backfill) |
+| Conversion factor tables | CME Group public FTP server |
 
 Every file is stored exactly as downloaded, keyed by its as-of date, and the model reads only from that store. Re-running a past date therefore gives the same answer. The store's layout and each source's quirks are described in [docs/data.md](docs/data.md).
 
