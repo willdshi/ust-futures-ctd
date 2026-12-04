@@ -10,15 +10,16 @@ Run by the scheduled task ``ctd-morning`` at 09:15 on weekdays (``register_morni
 2. ``scripts/morning_sofr.py``: D's SOFR, published about 08:00, under today's as-of date;
 3. ``scripts/morning_derive.py``: ``ctd derive --notify`` if D's data is now stored, otherwise a desktop
    alert naming what's missing;
-4. ``scripts/morning_run.py``: ``ctd run`` and ``ctd report`` for D, the pages written into the ``gh-pages``
-   worktree;
+4. ``scripts/morning_run.py``: ``ctd run`` and ``ctd report`` for D, and for earlier dates within the
+   catch-up's reach that have no saved result, the pages written into the ``gh-pages`` worktree;
 5. ``scripts/morning_publish.py``: commit and push those pages.
 
 One task rather than one per step (until 2026-10-28 there were four): steps that start together after a
 missed start collide, as two ``ctd fetch`` runs did sweeping the Downloads folder on 2026-10-28, and a
 derive waiting on other tasks has to guess when they're done. A failed collection step doesn't stop
 the later ones (the derive check decides for itself whether D is complete), but the run only starts if the
-derive exited 0, and the publish only if the run did: a partial day is never published. A skipped step is
+derive exited 0, and the publish only if the run did, or ran D but left an earlier date unfilled
+(``morning_run.PARTIAL``, counted as failed): a partial day is never published. A skipped step is
 logged and counted as failed, so the morning check starts the task again. Exit 1 if any step failed, with
 one desktop alert listing the failed steps; the run and publish steps raise none of their own.
 
@@ -105,7 +106,7 @@ def main() -> int:
             alert.notify("ctd-morning", message)
         return 1
     from ctd.data import alert
-    from morning_run import choose_asof
+    from morning_run import PARTIAL, choose_asof
 
     py = [sys.executable, "-u"]  # unbuffered, so the log shows a step while it runs
     steps = [
@@ -116,7 +117,8 @@ def main() -> int:
         ("publish", py + [str(SCRIPTS / "morning_publish.py"), "--no-notify"]),
     ]
     gated = {"run": "derive", "publish": "run"}  # runs only if this earlier step succeeded
-    failed, path = [], status_path()
+    passes = {"derive": {0}, "run": {0, PARTIAL}}  # exit codes a gated step runs after
+    codes, failed, path = {}, [], status_path()
     started = datetime.now()
     previous = read_status(path)
     rerun = bool(previous) and datetime.fromisoformat(previous["started"]).date() == started.date()
@@ -127,12 +129,14 @@ def main() -> int:
     try:
         for name, cmd in steps:
             print(f"==== {datetime.now():%Y-%m-%dT%H:%M:%S} {name}", flush=True)
-            if (after := gated.get(name)) and any(f.startswith(f"{after} ") for f in failed):
+            if (after := gated.get(name)) and codes.get(after) not in passes[after]:
                 print(f"skipped: {after} failed", flush=True)
                 failed.append(f"{name} (skipped)")
                 continue
-            code = subprocess.call(cmd)
-            if code:
+            codes[name] = code = subprocess.call(cmd)
+            if name == "run" and code == PARTIAL:
+                failed.append("run (earlier dates not filled)")
+            elif code:
                 failed.append(f"{name} (exit {code})")
     finally:
         _stay_awake(False)
