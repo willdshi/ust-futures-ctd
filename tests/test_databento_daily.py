@@ -50,12 +50,16 @@ def test_window_is_midnight_to_midnight_chicago_to_the_next_business_day():
     assert dd.window(date(2026, 11, 25))[1] == datetime(2026, 11, 27, 6, tzinfo=UTC)
 
 
-def test_futures_need_a_final_and_open_interest_on_every_contract():
+def test_futures_need_a_final_on_every_contract_not_open_interest():
     assert dd.futures_complete(stats_frame(full_day([1, 2])), MON, 2) is None
-    assert dd.futures_complete(stats_frame(full_day([1, 2])[:-1]), MON, 2) == \
-        "2 of 2 contracts with a final settlement, 1 with open interest"
+    # open interest late (as on 2026-12-03): complete, with a note
+    assert dd.futures_complete(stats_frame(full_day([1, 2])[:-1]), MON, 2) is None
+    assert dd.open_interest_note(stats_frame(full_day([1, 2])[:-1]), MON, 2) == \
+        "open interest for 2026-10-26 on 1 of 2 contracts when pulled (later figures: next date's file)"
+    assert dd.open_interest_note(stats_frame(full_day([1, 2])), MON, 2) is None
     # the previous date's records don't count for this one
-    assert dd.futures_complete(stats_frame(full_day([1], d="2026-10-23")), MON, 1) is not None
+    assert dd.futures_complete(stats_frame(full_day([1], d="2026-10-23")), MON, 1) == \
+        "0 of 1 contracts with a final settlement"
 
 
 def test_options_need_finals():
@@ -108,7 +112,8 @@ def client(monkeypatch, store):
     """A fake client; files are keys into ``arrays``, read back as record arrays. Options are ids 101 to 103."""
     full = full_day([*range(1, 8), 101, 102, 103])  # seven contracts: enough for SR1
     not_yet = full[~((full["stat_type"] == OPEN_INTEREST) | ((full["stat_flags"] & 1) == 1))]
-    arrays = {b"stats": full, b"partial": not_yet, b"stats27": full_day([*range(1, 8), 101, 102, 103], d="2026-10-27"),
+    arrays = {b"stats": full, b"partial": not_yet, b"no_oi": full[full["stat_type"] != OPEN_INTEREST],
+b"stats27": full_day([*range(1, 8), 101, 102, 103], d="2026-10-27"),
               b"stats30": full_day([*range(1, 8), 101, 102, 103], d="2026-10-30"),
               b"defs": np.array([(101, b"OZNZ6 C1201"), (102, b"OZNZ6 C1202")], dtype=DEFS)}
     c = FakeClient()
@@ -186,6 +191,15 @@ def test_a_degraded_date_is_stored_with_a_note(store, client):
     assert man["units"]["ZN"]["notes"] == ["GLBX.MDP3 degraded on 2026-10-26"]
 
 
+def test_a_pull_without_open_interest_is_stored_with_a_note(store, client):
+    client.content["statistics"] = b"no_oi"
+    _, man = fetch(store)
+    assert man["status"] == mf.OK
+    assert man["units"]["ZN"]["notes"] == [
+        "open interest for 2026-10-26 on 0 of 2 contracts when pulled (later figures: next date's file)"]
+    assert "notes" not in man["units"]["OZN"]  # options never needed it
+
+
 def test_a_friday_checks_its_weekend_and_needs_every_date_listed(store, client):
     client.available = "2026-11-02T13:10:00Z"
     client.listed, client.content["statistics"] = ["2026-10-30", "2026-10-31"], b"stats30"  # Sunday not listed yet
@@ -200,7 +214,7 @@ def test_an_incomplete_pull_is_not_stored(store, client):
     client.content["statistics"] = b"partial"
     _, man = fetch(store)
     assert man["status"] == mf.FAILED
-    assert "0 with open interest" in man["units"]["ZN"]["error"]
+    assert "0 of 2 contracts with a final settlement" in man["units"]["ZN"]["error"]
     assert "no final settlements" in man["units"]["OZN"]["error"]
     assert store.names(MON, dd.SOURCE, "ZN") == [] and store.names(MON, dd.SOURCE, "OZN") == []
 

@@ -20,6 +20,7 @@ expiry against the rule (design section 2).
 
 from datetime import date, timedelta
 
+import pandas as pd
 import pyarrow as pa
 import pyarrow.dataset as ds
 
@@ -117,12 +118,12 @@ def winner(asof: date, product: str) -> str:
 def chain(dstore, product: str, asof: date) -> tuple[list[cme_bulletin.OptionSettle], list[str]]:
     """``product``'s standard option settlements on ``asof`` from the derived table, as the
     bulletin reader gives them (no delta: the table doesn't keep it), and the sources the rows
-    came from. Volume or open interest not yet published (null) is an error, not a 0."""
+    came from. Volume or open interest not yet published (null) is None, not 0: the model doesn't read
+    them, and the strikes-traded labels say they aren't known yet (design 3.1)."""
     t = dstore.read("options", products=[product], start=asof, end=asof)
-    if t[["volume", "open_interest"]].isna().any(axis=None):
-        raise ValueError(f"{product} options on {asof}: volume or open interest not yet published")
+    count = lambda v: None if pd.isna(v) else int(v)  # noqa: E731
     settles = [cme_bulletin.OptionSettle(product, r.label, r.right, r.strike, None if r.cabinet else r.settle, None,
-                                         int(r.volume), int(r.open_interest)) for r in t.itertuples()]
+                                         count(r.volume), count(r.open_interest)) for r in t.itertuples()]
     return settles, sorted(set(t["source"]))
 
 

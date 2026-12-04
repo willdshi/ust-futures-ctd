@@ -74,6 +74,13 @@ def test_traded_strikes_are_recorded():
     assert v.strikes == (117.0, 117.5) and v.traded == (117.5,) and v.no_open_interest == ()
 
 
+def test_unpublished_volume_leaves_the_labels_unknown_and_the_vol_unchanged():
+    rows = [OptionSettle(o.product, o.label, o.right, o.strike, o.settle, None, None, None) for o in chain()]
+    v, known = atm(rows, F, DF, T), atm(chain(), F, DF, T)
+    assert v.traded is None and v.no_open_interest is None
+    assert (v.strikes, v.vols, v.price_vol, v.flags) == (known.strikes, known.vols, known.price_vol, known.flags)
+
+
 def test_needs_options_on_both_sides():
     with pytest.raises(ValueError, match="both sides"):
         atm([o for o in chain() if o.right == "P"], F, DF, T)

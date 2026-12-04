@@ -109,6 +109,13 @@ def test_traded_and_no_open_interest_strikes_are_recorded_not_flagged():
     assert d.no_open_interest == (104.0,) and d.traded == (105.0,)
 
 
+def test_unpublished_volume_leaves_the_labels_unknown_and_the_digital_unchanged():
+    rows = [OptionSettle(o.product, o.label, o.right, o.strike, o.settle, None, None, None) for o in chain(step=1.0)]
+    d, known = digital(rows, 104.2, F, DF), digital(chain(step=1.0), 104.2, F, DF)
+    assert d.traded is None and d.no_open_interest is None
+    assert (d.prob, d.strikes_used, d.flags) == (known.prob, known.strikes_used, known.flags)
+
+
 def test_chain_must_be_one_expiry():
     rows = chain() + [OptionSettle("ZB", "MAR27", "P", 100.0, 1.0, None, 0, 1)]
     with pytest.raises(ValueError):

@@ -364,6 +364,16 @@ def test_option_rows():
                      "1 settlement(s) of 0.0 from 2017-05-19 on skipped (placeholders, never with open interest)"]
 
 
+def test_a_date_with_no_volume_or_open_interest_sent_is_null_not_zero():
+    # a daily read on 2026-12-03: finals on time, no figures for the date at all yet
+    defs = definitions((1, "OZNF7 C1050", "C", 105.0, "2026-12-24T22:00Z", "ZNH7", "2026-11-01", "2026-12-04"),
+                       (2, "OZNF7 P1050", "P", 105.0, "2026-12-24T22:00Z", "ZNH7", "2026-11-01", "2026-12-04"))
+    df = stats(("2026-12-04T00:14Z", 1, "2026-12-03", 3, 3, 1.25, None),
+               ("2026-12-04T00:14Z", 2, "2026-12-03", 3, 3, 0.75, None))
+    rows = option_rows(df, defs, "ZN")[0].to_pylist()
+    assert [(r["volume"], r["open_interest"]) for r in rows] == [(None, None), (None, None)]
+
+
 def test_zero_was_a_cabinet_before_2017_05_19():
     defs = definitions((1, "OZNN7 C1400", "C", 140.0, "2017-06-23T21:00Z", "ZNU7", "2017-01-03", "2017-06-23"))
     df = stats(("2017-05-18T23:00Z", 1, "2017-05-18", 3, 3, 0.0, None),
@@ -581,6 +591,11 @@ def test_light_inputs_from_the_derived_tables(tmp_path):
     assert chain == [OptionSettle("ZB", "DEC26", "C", 116.0, 1.25, None, 5, 10),
                      OptionSettle("ZB", "DEC26", "P", 100.0, None, None, 0, 0)]
     assert chain[1].cabinet and src == ["databento_opt_backfill"]
+    # the daily pull's last date, before its volume and open interest are published: None, not 0
+    put_part(dstore, "options", options.SCHEMA, "product", "ZB", [
+        {**opt, "right": "C", "strike": 116.0, "settle": 1.25, "cabinet": False, "volume": None,
+         "open_interest": None}])
+    assert options.chain(dstore, "ZB", d)[0] == [OptionSettle("ZB", "DEC26", "C", 116.0, 1.25, None, None, None)]
 
     par = {c: None for c in rates.TENORS.values()}
     put_part(dstore, "par_curve", rates.PAR_SCHEMA, "curve", "par", [

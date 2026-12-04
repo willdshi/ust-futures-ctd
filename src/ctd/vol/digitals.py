@@ -28,6 +28,7 @@ with no open interest are kept). Instead each digital records which of its strik
 from dataclasses import dataclass
 
 from ctd.data.cme_bulletin import OptionSettle
+from ctd.vol.atm import strikes_where
 
 TICK = {"ZN": 1 / 64, "TN": 1 / 64, "ZB": 1 / 64, "UB": 1 / 64, "ZF": 1 / 128, "ZT": 1 / 128}  # TN: every stored settlement a multiple of 1/64 (October 2026)
 
@@ -46,8 +47,9 @@ class Digital:
     upper_bound: bool
     strikes_used: tuple[float, ...]
     flags: tuple[str, ...]
-    traded: tuple[float, ...] = ()  # strikes used that traded that day (an option with volume > 0)
-    no_open_interest: tuple[float, ...] = ()  # strikes used whose option had no open interest
+    traded: tuple[float, ...] | None = ()  # strikes used that traded that day (an option with volume > 0);
+    # None while the day's volume isn't published
+    no_open_interest: tuple[float, ...] | None = ()  # strikes used with no open interest; None likewise
 
 
 def _below_tick(o: OptionSettle, tick: float) -> bool:
@@ -106,5 +108,5 @@ def digital(chain: list[OptionSettle], strike: float, futures: float, df: float)
         flags.append(f"slope {prob:.3f} outside [0, 1], clipped")
         prob = min(max(prob, 0.0), 1.0)
     return Digital(strike, side, prob, bound, tuple(sorted(o.strike for o in options)), tuple(flags),
-                   tuple(sorted(o.strike for o in options if o.volume > 0)),
-                   tuple(sorted(o.strike for o in options if o.open_interest == 0)))
+                   strikes_where(options, "volume", lambda v: v > 0),
+                   strikes_where(options, "open_interest", lambda v: v == 0))

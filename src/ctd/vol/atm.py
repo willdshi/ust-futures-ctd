@@ -65,8 +65,9 @@ class AtmVol:
     vols: tuple[float, float]  # their implied normal vols
     price_vol: float  # interpolated to the futures price, price points per √year
     flags: tuple[str, ...]
-    traded: tuple[float, ...] = ()  # of the two strikes, those whose option traded that day (volume > 0)
-    no_open_interest: tuple[float, ...] = ()  # of the two, those whose option had no open interest
+    traded: tuple[float, ...] | None = ()  # of the two strikes, those whose option traded that day (volume > 0);
+    # None while the day's volume isn't published
+    no_open_interest: tuple[float, ...] | None = ()  # of the two, those with no open interest; None likewise
 
 
 def atm(chain: list[OptionSettle], futures: float, df: float, t: float) -> AtmVol:
@@ -90,8 +91,17 @@ def atm(chain: list[OptionSettle], futures: float, df: float, t: float) -> AtmVo
     if hi.strike - lo.strike > step + 1e-9:
         flags.append(f"no priced strike between {lo.strike:g} and {hi.strike:g}")
     return AtmVol(chain[0].label, futures, t, (lo.strike, hi.strike), vols, (1 - w) * vols[0] + w * vols[1],
-                  tuple(flags), tuple(o.strike for o in (lo, hi) if o.volume > 0),
-                  tuple(o.strike for o in (lo, hi) if o.open_interest == 0))
+                  tuple(flags), strikes_where((lo, hi), "volume", lambda v: v > 0),
+                  strikes_where((lo, hi), "open_interest", lambda v: v == 0))
+
+
+def strikes_where(options, field: str, test) -> tuple[float, ...] | None:
+    """The sorted strikes of ``options`` whose ``field`` (volume or open interest) passes ``test``, or None if
+    any of them has it unpublished (None): the strikes-traded labels (design 3.1)."""
+    values = [getattr(o, field) for o in options]
+    if any(v is None for v in values):
+        return None
+    return tuple(sorted(o.strike for o, v in zip(options, values) if test(v)))
 
 
 def yield_vol(price_vol: float, dv01_cf: float) -> float:

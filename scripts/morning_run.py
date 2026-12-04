@@ -16,7 +16,8 @@ both (TreasuryDirect's end-of-day prices for D come the next bond-market morning
    contracts has no saved result, so a partly failed run never builds a page;
 3. ``D.html`` copied to ``index.html``.
 
-Before D, it fills earlier dates that have no saved result (``dates_to_fill``): business days on both
+Before D, it fills earlier dates that have no saved result, or one whose strikes-traded labels were run
+before the day's option volume was published (``dates_to_fill``, ``has_results``): business days on both
 calendars among the ``CATCH_UP_DAYS`` ``cme`` business days ending on D (the reach of ``ctd fetch
 --catch-up``), oldest first, each that passes the derive step's data check (``morning_derive.missing``) run
 and reported like D. A date whose data still isn't complete is left for the next run. D is always run, even
@@ -28,6 +29,7 @@ retries it. ``scripts/morning_publish.py`` pushes the pages.
 """
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -37,7 +39,7 @@ from pathlib import Path
 
 from ctd import cli
 from ctd.data import alert, refdata
-from ctd.report.results import light_path
+from ctd.report.results import labels_published, light_path
 
 PARTIAL = 2  # exit code: D done, an earlier date failed or wasn't ready
 
@@ -59,8 +61,13 @@ def choose_asof(today: date, asof: date | None = None) -> tuple[date | None, str
 
 
 def has_results(results_dir: Path, asof: date) -> bool:
-    """Whether every contract that runs on ``asof`` has a saved light-model result."""
-    return all(light_path(results_dir, c, asof).exists() for c in refdata.contracts_on(asof))
+    """Whether every contract that runs on ``asof`` has a saved light-model result with its strikes-traded
+    labels known (a result run before the day's option volume was published is run again once it is)."""
+    for c in refdata.contracts_on(asof):
+        path = light_path(results_dir, c, asof)
+        if not path.exists() or not labels_published(json.loads(path.read_text(encoding="utf-8"))):
+            return False
+    return True
 
 
 def dates_to_fill(asof: date, done: Callable[[date], bool]) -> list[date]:

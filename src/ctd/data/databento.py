@@ -324,6 +324,8 @@ def option_rows(stats: pd.DataFrame, defs: pd.DataFrame, product: str) -> tuple[
         m = m[~late]
     for col, stat in (("volume", VOLUME), ("open_interest", OPEN_INTEREST)):
         published = stats.loc[stats["stat_type"] == stat, "d"].max()  # published the next morning
+        if pd.isna(published):  # none at all (a daily read whose figures are late, as on 2026-12-03): all null
+            continue
         m[col] = m[col].where(m[col].notna() | (m["d"] > published), 0)
     per_day = m.groupby("d").size()
     usual = per_day.rolling(21, center=True, min_periods=5).median()

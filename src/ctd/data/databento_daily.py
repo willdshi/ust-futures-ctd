@@ -19,15 +19,18 @@ Without a CME licence the historical API stops about 8 hours behind real time, s
 queryable from about 09:00 Eastern the next business day. Nothing is pulled until the dataset range
 passes the window's end and Databento's condition for each date in it is out of ``pending`` or
 ``missing`` (a ``degraded`` date is stored, with a note in the manifest); once a date passes, the
-other units of the run don't ask again. A pull without a final
-settlement and open interest on every futures contract, or with no option finals, isn't stored.
-Each case raises ``NoData``: a gap the next run retries. Files are the DBN streams exactly as
+other units of the run don't ask again. A pull without a final settlement on every futures
+contract, or with no option finals, isn't stored. Each case raises ``NoData``: a gap the next run
+retries. Open interest and cleared volume aren't required: a futures pull without the date's open
+interest is stored with a note in the manifest, and the figures come with the next date's file
+(``databento.daily_stats``). Files are the DBN streams exactly as
 received (zstd) and the lookup as the client's parsed response; each file's meta records the
 request and its quoted cost. A call that fails in transit (a 5xx from Databento, a dropped connection)
 is retried up to three times, after 30, 60 and 120 seconds. Each unit prints one line with the time
 each call took.
 """
 
+import dataclasses
 import json
 import re
 import tempfile
@@ -174,12 +177,22 @@ def _lookup(client, asof: date, ids: list[int], unit: str) -> tuple[dict, RawFil
 
 def futures_complete(stats: pd.DataFrame, asof: date, contracts: int) -> str | None:
     """Why a futures pull (``databento.stats_frame``) isn't complete for ``asof``, or None: every one
-    of the ``contracts`` requested needs a final settlement and open interest dated ``asof``."""
+    of the ``contracts`` requested needs a final settlement dated ``asof``. Open interest isn't
+    required (``open_interest_note``)."""
     day = stats[stats["d"] == np.datetime64(asof)]
     final = day[(day["stat_type"] == databento.SETTLE) & ((day["stat_flags"] & 1) == 1)]["instrument_id"].nunique()
+    if final < contracts:
+        return f"{final} of {contracts} contracts with a final settlement"
+    return None
+
+
+def open_interest_note(stats: pd.DataFrame, asof: date, contracts: int) -> str | None:
+    """A manifest note when a futures pull lacks open interest dated ``asof`` on any of the ``contracts``
+    requested, or None. The figures, if sent late, come with the next date's file."""
+    day = stats[stats["d"] == np.datetime64(asof)]
     oi = day[day["stat_type"] == databento.OPEN_INTEREST]["instrument_id"].nunique()
-    if final < contracts or oi < contracts:
-        return f"{final} of {contracts} contracts with a final settlement, {oi} with open interest"
+    if oi < contracts:
+        return f"open interest for {asof} on {oi} of {contracts} contracts when pulled (later figures: next date's file)"
     return None
 
 
@@ -224,6 +237,8 @@ def _fetch(asof: date, unit: str, times: list[str]) -> list[RawFile]:
     stats = databento.stats_frame(_array(stats_file.content))
     if why := (options_complete(stats, asof) if option else futures_complete(stats, asof, len(symbols))):
         raise NoData(f"{unit} {asof} not complete: {why}")
+    if not option and (oi := open_interest_note(stats, asof, len(symbols))):
+        stats_file = dataclasses.replace(stats_file, note="; ".join(filter(None, [stats_file.note, oi])))
     ids = sorted(int(i) for i in stats["instrument_id"].unique())
     lookup, lookup_file = _timed(times, "symbology", lambda: _lookup(client, asof, ids, unit))
     files = [stats_file, lookup_file]

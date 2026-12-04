@@ -128,7 +128,7 @@ How the model uses the chain (5.5, 5.7, 5.11):
 - What the model does with them:
   - Every settled strike stays in the chain.
   - Each digital and the ATM vol record which of their strikes traded that day (cleared volume above zero) and which had no open interest.
-  - Every output shows "strikes traded" (all, none, or which).
+  - Every output shows "strikes traded" (all, none, or which), or "not yet published" when the run came before the day's option volume (Databento's figures can be late, data.md §5.14). Volume and open interest don't enter any number, so the run goes ahead; the morning run runs the date again once they're in, within its catch-up reach (operations.md §1).
   - Option-derived numbers are called "option-implied, from CME settlements", never "market-implied".
 - **Why:**
   - CME sets every settlement, traded or not, from its implied-vol skew for the expiry ([CME daily option settlement procedure](https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457412876/CME+CBOT+NYMEX+COMEX+Daily+Option+Settlement+Procedures)). Open interest only records past positions. So dropping the untraded strikes makes the chain smaller, not more market-based.

@@ -156,7 +156,7 @@ def test_profile_is_the_headline_and_is_saved(tmp_path):
     assert "region-weighted (normal, ATM width; vol ±10%" in out
     assert "Shifted states" in out and "Change in key-rate DV01 from today" in out and "+2σ CTD-based" in out
     rec = results.light_record(r, [], None)
-    assert rec["schema"] == 12
+    assert rec["schema"] == 13
     half = pf.half_range(r.width)  # ±100bp, or wider to take in ±2σ
     assert len(rec["profile"]["curve"]["dv01"]) == len(r.profile.curve.centres) == 2 * half + 1
     assert r.profile.curve.centres[-1] == half >= 2 * r.width
@@ -225,7 +225,7 @@ def test_a_rising_strip_raises_repo_and_is_saved(tmp_path):
     assert r.repo.term > run(inputs()).repo.term
     assert "repo: SR1 strip" in format_run(r)
     rec = results.light_record(r, [], None)
-    assert rec["schema"] == 12 and rec["repo"]["path"] == "sr1"
+    assert rec["schema"] == 13 and rec["repo"]["path"] == "sr1"
     assert rec["repo"]["months"]["2026-12-01"] == pytest.approx(r.repo.months[date(2026, 12, 1)])
 
 
@@ -241,6 +241,18 @@ def test_traded_label():
     assert traded((103.0, 104.0, 105.0), (105.0,)) == "105"
     assert traded((104.0, 105.0), (104.0, 105.0)) == "all"
     assert traded((), ()) == "-"
+    assert traded((104.0, 105.0), None) == "not yet published"
+
+
+def test_labels_published():
+    from ctd.report.results import labels_published
+
+    rec = {"vol": {"traded": [104.0], "no_open_interest": []},
+           "crossovers": [{"digital": {"traded": [], "no_open_interest": [105.0]}}]}
+    assert labels_published(rec)
+    assert not labels_published({**rec, "vol": {"traded": None, "no_open_interest": None}})
+    assert not labels_published({**rec, "crossovers": [{"digital": {"traded": None, "no_open_interest": None}}]})
+    assert labels_published({"vol": {}, "crossovers": []})  # before schema 10: no labels to wait for
 
 
 def test_negative_carry_horizon_is_checked_against_its_own_probabilities(monkeypatch):

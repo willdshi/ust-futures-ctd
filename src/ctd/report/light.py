@@ -60,9 +60,12 @@ NEXT_CHEAPEST = 3  # bonds listed beyond those with a probability: the cheapest 
 
 def traded(strikes_used, traded_strikes) -> str:
     """Which of the strikes behind a digital or the ATM vol traded that day: ``"all"``, ``"none"``
-    or the strikes that did (design 3.1, Strikes with no open interest are kept)."""
+    or the strikes that did, or ``"not yet published"`` while the day's volume isn't (``traded_strikes``
+    None) (design 3.1, Strikes with no open interest are kept)."""
     if not strikes_used:
         return "-"
+    if traded_strikes is None:
+        return "not yet published"
     if not traded_strikes:
         return "none"
     return "all" if set(traded_strikes) == set(strikes_used) else " ".join(f"{s:g}" for s in traded_strikes)

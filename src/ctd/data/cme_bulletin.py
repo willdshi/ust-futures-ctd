@@ -92,8 +92,8 @@ class OptionSettle:
     strike: float
     settle: float | None  # None for a cabinet (below one tick) settlement
     delta: float | None
-    volume: int
-    open_interest: int
+    volume: int | None  # None: not yet published (Databento's last date; the bulletin always has them)
+    open_interest: int | None
 
     @property
     def cabinet(self) -> bool:
