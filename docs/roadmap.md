@@ -84,6 +84,8 @@ What's built and what's next. One line per item, ticked in the commit that finis
 - [x] **1f.7** `scripts/morning_publish.py`: commit and push the pages to `gh-pages` from its own worktree, as the last morning step; production results and pages kept apart from development's (operations.md §1, §4)
 - [x] **1f.13** Test the automation end to end: a real scheduled run with the screen locked, and the first roll week (2026-11-13 to 11-19)
 - [x] **1f.14** One line per morning run in `data/morning_runs.log`, and one alert from `morning.py` naming the failed steps, so a crash in any step is alerted (operations.md §1)
+- [x] **1f.16** The morning run fills earlier dates within the catch-up's reach that have no saved result, and publishes D even if one of them isn't ready (operations.md §1)
+- [x] **1f.17** Late Databento open interest and volume don't block the run: stored with a note, strikes traded "not yet published" until they arrive, then the date is run again (data.md §5.14; design §3.1)
 
 ## R: Report
 

@@ -233,6 +233,7 @@ Moved to [operations.md](operations.md).
   - `daily_treasury_yield_curve` (from 1990): `Date, "1 Mo", "1.5 Month", "2 Mo", "3 Mo", "4 Mo", "6 Mo", "1 Yr", "2 Yr", "3 Yr", "5 Yr", "7 Yr", "10 Yr", "20 Yr", "30 Yr"`
   - `daily_treasury_bill_rates` (from 2002): bank discount and coupon-equivalent rates for 4, 6, 8, 13, 17, 26 and 52-week bills.
 - **How:** `GET https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/<year>/all?type=<table>&...`. Each yearly file takes about 20 s to arrive.
+- **Outages:** the URL returned HTTP 404 for both tables from the 2026-12-02 morning run through the 2026-12-03 afternoon, and worked again by the 2026-12-04 morning run. Each pull failed as a gap, retried by later runs (`--catch-up`); nothing was lost, since every pull is the whole year.
 - **Files:** `<table>_<year>.csv`. Dates are `MM/DD/YYYY`, newest first, yields in percent. The daily pull fetches the current year; `par_curve_backfill` (stored under 2026-10-19) has every earlier year.
 - **Derived table:** `par_curve` (§6).
 - **Not collected:** the real yield curve and the long-term rate tables (TIPS aren't deliverable; the long-term composites are averages the model doesn't use). Some early pulls still include them.
