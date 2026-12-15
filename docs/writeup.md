@@ -112,7 +112,7 @@ $$K_k = F_\text{market} + E(z_k) - E(0).$$
 - *Normal model.* The at-the-money price vol is converted to a yield vol with the CTD's DV01, $\sigma_y = \sigma_\text{price} / (\text{DV01}_\text{CTD}/\text{CF}_\text{CTD})$. Scaled to delivery, it gives the width of the yield distribution, $S = \sigma_y\sqrt{T}$ (46bp for ZBZ6), and the probability of passing switch point $k$ is
   $$Q_k = \Phi\!\left(-\frac{|z_k|}{S}\right).$$
   This ignores skew, but it is smooth and gives the full distribution of yields at delivery that the risk step needs. Scaling to delivery assumes the vol to option expiry holds for the weeks after it, which no option on the contract covers.
-- *Digitals from option settlements.* The slope of put prices across strikes is the probability that the futures price finishes below the strike. With the listed strikes either side of $K_k$,
+- *Digitals from option settlements.* The slope of put prices across strikes, divided by the discount factor, is the risk-neutral probability that the futures price finishes below the strike (Breeden and Litzenberger, 1978); a spread between neighbouring strikes is its finite-difference estimate. With the listed strikes either side of $K_k$,
   $$P(F < K_k) \approx \frac{\text{Put}(K_\text{hi}) - \text{Put}(K_\text{lo})}{K_\text{hi} - K_\text{lo}} \cdot \frac{1}{\text{DF}},$$
   where $\text{DF}$ is the discount factor to expiry; calls are used on the rally side. This needs no option pricing model of its own and keeps the skew in the settlements. It is noisy: premiums settle in 64ths, so a single put spread is uncertain by up to about 3 percentage points. It also gives the probability at option expiry (20 November for ZBZ6), not at delivery, and can't be moved to a shifted yield level, so it doesn't feed the DV01, key rate DV01s or profile. Differences of successive digitals give each bond's probability of being CTD at expiry, which the report publishes and the delivery-date rule uses (footnote 1).
 
@@ -189,3 +189,7 @@ The futures themselves could help calibrate such a model. A futures price sits b
 - **Free prices are imperfect.** Treasury's published end-of-day prices are rounded and aren't struck at the same moment as the futures settlement. A few ticks of noise can move a switch point by a basis point or two.
 - **The digitals stop at option expiry.** For ZBZ6 that is 20 November, six weeks before delivery on 31 December. With less time for yields to move, their probabilities are less spread out than at delivery and lean toward today's CTD; this matters most for the delivery-date choice they feed. A smile fitted and extended to delivery (Further work) would remove the mismatch.
 - **UB and TN options are thin.** Few of their strikes trade on a given day, so their probabilities, and often their at-the-money vol, rest on CME's settlement curve rather than that day's trades.
+
+# References {-}
+
+Breeden, D. T. and Litzenberger, R. H. (1978). Prices of state-contingent claims implicit in option prices. *Journal of Business*, 51(4), 621–651.
