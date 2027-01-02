@@ -1,83 +1,119 @@
 # UST Futures CTD
 
-How stable is the duration you hold through Treasury futures, and how does it change as interest rates move? 
+An end-of-day model of cheapest-to-deliver (CTD) probabilities, futures DV01s and key rate DV01s for CBOT Treasury futures. It covers the 10-year (ZN), Ultra 10-year (TN), T-bond (ZB) and Ultra bond (UB) contracts.
 
-This project models the cheapest-to-deliver (CTD) bond for CBOT Treasury futures. From that it computes what a futures position's interest-rate risk really is: futures DV01, key rate DV01s and how both move as yields move. It runs end of day, from free public data only.
+The standard futures DV01 is the forward DV01 of today's CTD divided by its conversion factor, so it jumps whenever yields move far enough for another bond to become cheapest. This model instead weights each deliverable bond by its option-implied probability of being CTD at delivery, which gives risk figures that change smoothly as yields move.
 
-The impact of the quality option on futures duration is particularly important as rates approach 6% in a volatile interest rate environment. Impact is particularly acute for the ZB contract with a 15-25yr maturity delivery basket.
+**[Sample report](https://willdshi.github.io/ust-futures-ctd/)** · **[Model write-up (PDF)](docs/writeup.pdf)** · **[Design specification](docs/design.md)**
 
-**[Sample report](https://willdshi.github.io/ust-futures-ctd/)** · **[Model writeup (PDF)](docs/writeup.pdf)**
+## Outputs
 
-![ZBZ6 DV01 profile on 2026-10-23: the probability-weighted futures DV01 rises smoothly across yield shifts while the CTD-based DV01 jumps at each switch, with the key-rate split below](docs/images/zbz6-dv01-profile-2026-10-23.png)
+For each contract and date:
 
-*ZBZ6 on 2026-10-23: futures DV01 across parallel yield shifts, probability-weighted (blue) against CTD-based (grey, jumping at each switch), and its split by key rate.*
+- **CTD probabilities** for the bonds in the delivery basket.
+- **Futures DV01 and key rate DV01s**, probability-weighted and CTD-based, per $100mm notional.
+- **Duration profile**: both measures recomputed across parallel yield shifts of at least ±100bp, with ±1σ and ±2σ marked.
+- **Switch points**: the yield shift and futures price at which the CTD changes, and the distance to the nearest in bp and in standard deviations.
 
-## Why it matters
+### Example: ZBZ6 on 2026-10-23
 
-A Treasury futures contract tracks whichever bond in its delivery basket is cheapest to deliver. Most risk systems report the futures DV01 from today's CTD alone. When yields move far enough for a different bond to become cheapest, that DV01 jumps, sometimes by a third or more for ZB, where the basket spans 15 to 25 years of maturity.
+![ZBZ6 DV01 profile on 2026-10-23: the probability-weighted futures DV01 changes smoothly across yield shifts while the CTD-based DV01 jumps at each switch, with the key rate split below](docs/images/zbz6-dv01-profile-2026-10-23.png)
 
-The market already prices the chance of a switch, so the risk you hold changes smoothly, not in a step. This model publishes that smooth version:
+*Top: futures DV01 across parallel yield shifts, probability-weighted (blue) and CTD-based (grey). Bottom: share of DV01 at each key rate.*
 
-- **CTD probabilities** for every bond in the basket, read from listed option settlements.
-- **Probability-weighted futures DV01 and key rate DV01s**, next to the CTD-based figures most systems show.
-- **A duration profile**: DV01 and its key-rate shape across yield shifts, with ±1σ and ±2σ marked, recomputing the switch probabilities at each shifted state.
-- **Distance to the next switch**, in basis points and in standard deviations.
+| Parallel yield shift | Probability-weighted DV01 | CTD-based DV01 |
+|---|---:|---:|
+| −2σ | $139.7k | $139.0k |
+| Unchanged | $137.0k | $126.0k |
+| +49bp (just past +1σ) | $148.1k | $174.2k |
+| +2σ | $152.1k | $158.9k |
 
-For example (as seen in the image above), on 2026-10-23 ZBZ6 (December T-bond futures) carried $137,000 of DV01 per $100mm notional. CTD-based it carried $126,000. After a 49bp sell-off, just past 1σ, the model's DV01 rises to $148,100, while the CTD-based figure jumps to $174,200 as the CTD moves to a longer, low-coupon bond.
+DV01s are per bp per $100mm notional; 1σ to delivery is about 46bp. The nearest switch is 4bp of sell-off away, to a longer bond. The probability-weighted DV01 already reflects the duration that switch would add, while the CTD-based figure changes only once it happens.
 
-Intended use is for monitoring duration exposure, not for relative value trading. There is no futures fair value, no implied repo and no delivery-option valuation. See the write-up for a more detailed explanation.
+The effect is largest for contracts with a wide basket, such as ZB (15 to 25 years of remaining maturity), and when yields are near the 6% conversion factor yield, where small moves change which bond is cheapest. It is small for TN, whose basket spans less than a year.
 
-## How it works
+## Method
 
-1. **Basket and forward prices.** Each deliverable bond is priced forward to the implied delivery date at term repo (from the one-month SOFR futures strip), and divided by its conversion factor.
-2. **Switch points.** Yields are shifted in parallel; the yield and futures levels at which the cheapest bond changes are found by exact root-finding.
-3. **Probabilities.** The probability of reaching each switch comes from two models: digitals from put and call spreads on the CME option settlements, and a normal distribution at the at-the-money implied vol. The latter is essentially a 1 factor model moving yields in parallel. Both read CME settlement prices, which CME sets from its implied-vol skew whether or not a strike traded, so they are option-implied rather than traded prices; the report shows which strikes behind each probability traded that day.
-4. **Risk.** Each bond's DV01 and key rate DV01s (tent bumps on the Treasury par curve at 2, 5, 7, 10, 15, 20, 25 and 30 years) are weighted by the probability that it is CTD, and recomputed at every shifted state for the duration profile.
+1. **Forward prices.** Each deliverable bond is priced forward to the implied delivery date at term repo built from one-month SOFR futures, then divided by its conversion factor. The lowest converted price identifies the CTD.
+2. **Switch points.** All forward yields are shifted in parallel, and the shifts at which the CTD changes are found by root-finding.
+3. **Probabilities.** Two estimates are made from CME option settlements:
+   - *Normal model:* yields at delivery are normally distributed around the forwards, with the width set by at-the-money implied vol. This drives every risk figure.
+   - *Digitals:* put and call spreads around each switch point give the probability of passing it by option expiry, including skew. These serve as a cross-check and set the weights for choosing the implied delivery date.
+4. **Risk.** The futures DV01 is the expected DV01 of the bond that is CTD at each yield level, divided by its conversion factor. Key rate DV01s are weighted the same way, using tent-shaped bumps to the Treasury par curve at 2, 5, 7, 10, 15, 20, 25 and 30 years. The profile repeats the calculation at each shifted yield level.
 
-All bond math (pricing, yields, accrued, conversion factors, forwards) is hand-written in one street-convention pricing function, and tested against QuantLib and CME's published conversion factor tables. The full specification is in [docs/design.md](docs/design.md). Outputs are specified in [docs/outputs.md](docs/outputs.md), the data in [docs/data.md](docs/data.md), and open questions in [docs/open-questions.md](docs/open-questions.md).
+Bond pricing, yields, accrued interest, conversion factors and forwards are implemented directly in this repository. Tests check them against QuantLib and CME's published conversion factor tables.
+
+## Scope and limitations
+
+The model is intended for monitoring duration exposure, not relative value trading. It does not produce a futures fair value or implied repo, and does not value the end-of-month or wildcard delivery options.
+
+- **One factor.** Forward yields move in parallel, so switches caused by changes in curve slope are not captured.
+- **No skew in the risk figures.** The normal model uses a single at-the-money vol.
+- **Option-implied, not traded.** CME sets a settlement price for every strike, traded or not. The report shows which strikes traded; for TN and UB, most of those used usually did not.
+- **General collateral repo for every bond.** Specialness is not modelled.
+- **No historical backtest yet.** The probabilities have not been scored against realised CTDs.
+
+The [write-up](docs/writeup.pdf) and [design §9](docs/design.md#9-known-limitations) cover these in more detail. Planned work is in the [roadmap](docs/roadmap.md).
 
 ## Data
 
-Everything comes from free public sources, apart from CME's futures and option settlements, which come from a small paid Databento feed (a daily download, plus a one-off backfill of history):
+All inputs are free and public except CME futures and option settlements, which come from a small paid Databento feed.
 
 | Data | Source |
 |---|---|
 | Bond prices and security terms | TreasuryDirect, Fiscal Data |
 | Treasury par yield curve | U.S. Treasury |
-| SOFR and other reference rates | New York Fed |
-| Futures and option settlements, daily from October 2026 | Databento (daily download) |
-| Settlement history, 2016 to October 2026 | Databento (one-off backfill) |
-| Conversion factor tables | CME Group public FTP server |
+| SOFR | New York Fed |
+| Futures and option settlements | Databento |
+| Conversion factors and delivery baskets | CME Group public FTP server |
 
-Every file is stored exactly as downloaded, keyed by its as-of date, and the model reads only from that store. Re-running a past date therefore gives the same answer. The store's layout and each source's quirks are described in [docs/data.md](docs/data.md).
+Files are stored exactly as downloaded, keyed by as-of date, and the model reads only from this local store, so past dates can be rerun reproducibly. Sources, coverage and store layout are documented in [docs/data.md](docs/data.md).
 
-**The data itself is not included in this repository.** Market data from CME, Databento and others is licensed and can't be redistributed. The code and the report pages are published; to run the model yourself, you'd collect your own data store with `ctd fetch`.
+**Market data is not included in this repository.** Data from CME, Databento and other providers is licensed and cannot be redistributed. Running the model requires collecting your own store.
 
-## Status
+## Installation
 
-Working now, for the December 2026 futures contracts:
-- daily data collection for six Treasury futures contracts and their options, with gap alerts
-- the light model (1 factor, parallel yield hsifts): switch points and CTD probabilities from option digitals
-- futures DV01, key rate DV01s and the duration profile
-- the single-date HTML report (duration profile and key-rate change charts, with tables)
-- derived Parquet tables over ten years of history
-
-Next: the March 2027 contracts and the December/March roll comparison, total-variance vol interpolation, then the daily time series and a historical backtest. The roadmap is in [docs/roadmap.md](docs/roadmap.md).
-
-## Running it
-
-The Python package and command-line tool are both called `ctd`. Python 3.13, with the conda environment in `environment.yml`:
+Requires conda; the environment uses Python 3.13.
 
 ```
 conda env create -f environment.yml
 conda activate ctd
 pip install -e . --no-deps
-
-ctd fetch --asof 2026-10-23              # snapshot every source into ./data
-ctd run --asof 2026-10-23                # light model for the date's contracts, prints and saves results
-ctd report --asof 2026-10-23             # single-date HTML page in ./output
-pytest -m "not network and not slow"     # tests that need no downloads
 ```
+
+Collecting CME settlements also requires a Databento account, with its API key in the `DATABENTO_API_KEY` environment variable. Downloads are billed to that account.
+
+## Usage
+
+To collect data, run the model and build the report for one date:
+
+```
+ctd fetch --asof 2026-10-28                         # download the date's source files to ./data
+ctd fetch --asof 2026-10-29 --source nyfed_rates    # SOFR for the 28th, published the next day
+ctd derive                                          # build the derived tables
+ctd run --asof 2026-10-28                           # run the model; results saved to ./results
+ctd report --asof 2026-10-28                        # build the HTML report in ./output
+```
+
+The daily Databento source starts on 2026-10-26; earlier dates need a separate backfill. `ctd history --from <date> --to <date>` runs the model over a range of stored dates, and `ctd <command> --help` lists each command's options.
+
+To run the tests that need no downloads:
+
+```
+pytest -m "not network and not slow"
+```
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Write-up (PDF)](docs/writeup.pdf) | Method, results for one date, and limitations |
+| [Design](docs/design.md) | Model specification and the reasons for each design choice |
+| [Outputs](docs/outputs.md) | Published charts, tables and conventions |
+| [Data](docs/data.md) | Sources, storage, derived tables and known data issues |
+| [Operations](docs/operations.md) | Scheduled daily run and publishing |
+| [Roadmap](docs/roadmap.md) | Completed and planned work |
+| [Open questions](docs/open-questions.md) | Unresolved modelling choices |
 
 ## Disclaimer
 
@@ -85,4 +121,4 @@ This is a personal research project. It is not investment advice, comes with no 
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The licence covers the code and documentation in this repository, not the market data the model reads.
+MIT; see [LICENSE](LICENSE). The license covers the code and documentation in this repository, not the market data the model reads.
