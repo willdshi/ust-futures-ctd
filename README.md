@@ -1,8 +1,10 @@
 # UST Futures CTD
 
-An end-of-day model of cheapest-to-deliver (CTD) probabilities, futures DV01s and key rate DV01s for CBOT Treasury futures. It covers the 10-year (ZN), Ultra 10-year (TN), T-bond (ZB) and Ultra bond (UB) contracts.
+This project models the interest-rate risk of CBOT Treasury futures, accounting for the possibility that the cheapest-to-deliver (CTD) bond changes before delivery. At the end of each day it estimates the probability that each deliverable bond will be CTD, and from those probabilities computes futures DV01s and key rate DV01s. It covers the 10-year (ZN), Ultra 10-year (TN), T-bond (ZB) and Ultra bond (UB) contracts.
 
-The standard futures DV01 is the forward DV01 of today's CTD divided by its conversion factor, so it jumps whenever yields move far enough for another bond to become cheapest. This model instead weights each deliverable bond by its option-implied probability of being CTD at delivery, which gives risk figures that change smoothly as yields move.
+A Treasury futures contract can be settled with any bond in a defined maturity range, and the short chooses which one to deliver. The futures price therefore tracks the bond that is cheapest to deliver, and the contract takes on that bond's duration. The standard futures DV01 is the forward DV01 of today's CTD divided by its conversion factor. It is accurate while the CTD stays the same, but jumps when yields move far enough for another bond to become cheapest, and gives no indication beforehand that a change is close.
+
+This model instead weights the deliverable bonds by their probability of being CTD at delivery, using the volatility implied by options on the futures. The resulting DV01s change smoothly as yields move, and show how much duration a position would gain or lose, and at which maturities, in a rally or sell-off.
 
 **[Sample report](https://willdshi.github.io/ust-futures-ctd/)** · **[Model write-up (PDF)](docs/writeup.pdf)** · **[Design specification](docs/design.md)**
 
